@@ -4,65 +4,115 @@ import {
   createSessionCookie
 } from "../lib/auth.mjs";
 
+// Protection contre les tentatives répétées.
+// Maximum 5 requêtes par minute et par IP
+// sur Netlify après déploiement.
+export const config = {
+  path: "/.netlify/functions/login",
+  rateLimit: {
+    windowLimit: 5,
+    windowSize: 60,
+    aggregateBy: ["ip"]
+  }
+};
+
+function json(data, status = 200, headers = {}) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      ...headers
+    }
+  });
+}
+
 export default async function handler(request) {
   if (request.method !== "POST") {
-    return Response.json(
+    return json(
       { error: "Méthode non autorisée" },
-      { status: 405 }
+      405
     );
   }
 
+  // Vérifier l'origine de la requête
   const origin = request.headers.get("origin");
 
-  if (origin && origin !== new URL(request.url).origin) {
-    return Response.json(
+  const expectedOrigin = process.env.APP_ORIGIN;
+
+  if (!expectedOrigin) {
+    return json(
+      { error: "APP_ORIGIN non configuré" },
+      500
+    );
+  }
+
+  if (origin && origin !== expectedOrigin) {
+    return json(
       { error: "Origine non autorisée" },
-      { status: 403 }
+      403
     );
   }
 
-  if (!(request.headers.get("content-type") || "")
-      .toLowerCase().startsWith("application/json")) {
-    return Response.json(
+  // Vérifier les variables secrètes
+  if (
+    !process.env.APP_PASSWORD ||
+    !process.env.SESSION_SECRET ||
+    process.env.SESSION_SECRET.length < 32
+  ) {
+    return json(
+      { error: "Configuration serveur manquante" },
+      500
+    );
+  }
+
+  const contentType =
+    request.headers.get("content-type") || "";
+
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    return json(
       { error: "JSON requis" },
-      { status: 415 }
+      415
     );
   }
 
-  if (!process.env.APP_PASSWORD ||
-      !process.env.SESSION_SECRET ||
-      process.env.SESSION_SECRET.length < 32) {
-    return Response.json(
-      { error: "Configuration manquante" },
-      { status: 500 }
-    );
-  }
-
+  // Lire la requête
   let body;
 
   try {
     body = await request.json();
   } catch {
-    return Response.json(
+    return json(
       { error: "JSON invalide" },
-      { status: 400 }
+      400
     );
   }
 
-  if (!checkPassword(body?.password)) {
-    return Response.json(
+  if (
+    typeof body?.password !== "string" ||
+    body.password.length > 256
+  ) {
+    return json(
+      { error: "Mot de passe invalide" },
+      400
+    );
+  }
+
+  // Vérifier le mot de passe
+  if (!checkPassword(body.password)) {
+    return json(
       { error: "Mot de passe incorrect" },
-      { status: 401 }
+      401
     );
   }
 
-  return Response.json(
+  // Créer une session sécurisée
+  const cookie = createSessionCookie(request);
+
+  return json(
     { message: "Connexion réussie" },
+    200,
     {
-      headers: {
-        "Set-Cookie": createSessionCookie(request),
-        "Cache-Control": "no-store"
-      }
+      "Set-Cookie": cookie
     }
   );
 }
