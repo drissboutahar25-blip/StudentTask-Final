@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudentTask | Dashboard</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+
+<header>
+  <div class="brand">Student<span>Task</span></div>
+  <p>Gestion des tâches étudiantes</p>
+</header>
+
+<main class="container">
+  <section class="intro">
+    <h1>Tableau de bord</h1>
+    <p>Organisez et suivez votre travail universitaire.</p>
+  </section>
+
+  <section class="stats">
+    <article>
+      <p>Total des tâches</p>
+      <strong id="total">0</strong>
+    </article>
+    <article>
+      <p>À faire</p>
+      <strong id="todo">0</strong>
+    </article>
+    <article>
+      <p>En cours</p>
+      <strong id="progress">0</strong>
+    </article>
+    <article>
+      <p>Terminées</p>
+      <strong id="completed">0</strong>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Ajouter / Modifier une tâche</h2>
+
+    <form id="task-form">
+      <input id="task-id" type="hidden">
+
+      <label for="titre">Titre</label>
+      <input id="titre" type="text"
+             maxlength="150" required
+             placeholder="Ex : Préparer l'examen">
+
+      <label for="description">Description</label>
+      <textarea id="description"
+                placeholder="Détails de la tâche"></textarea>
+
+      <div class="fields">
+        <div>
+          <label for="priorite">Priorité</label>
+          <select id="priorite">
+            <option>Haute</option>
+            <option selected>Moyenne</option>
+            <option>Basse</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="statut">Statut</label>
+          <select id="statut">
+            <option>À faire</option>
+            <option>En cours</option>
+            <option>Terminée</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="date_limite">Date limite</label>
+          <input id="date_limite" type="date">
+        </div>
+      </div>
+
+      <button id="save-btn" type="submit">
+        Enregistrer
+      </button>
+      <button id="cancel-btn" type="reset"
+              class="secondary">
+        Annuler
+      </button>
+    </form>
+    <p id="message" role="status"></p>
+  </section>
+
+  <section class="card">
+    <div class="section-header">
+      <h2>Liste des tâches</h2>
+      <button id="refresh-btn" type="button"
+              class="secondary">
+        Actualiser
+      </button>
+    </div>
+
+    <div class="filters">
+      <input id="search" type="search"
+             placeholder="Rechercher...">
+      <select id="filter-status">
+        <option value="">Tous les statuts</option>
+        <option>À faire</option>
+        <option>En cours</option>
+        <option>Terminée</option>
+      </select>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Titre</th>
+            <th>Priorité</th>
+            <th>Statut</th>
+            <th>Date limite</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tasks-list"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>StudentTask — Projet Cloud Computing</footer>
+
+</body>
+</html>
