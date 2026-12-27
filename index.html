@@ -10,11 +10,20 @@
 <body>
 
 <header>
-  <div class="brand">Student<span>Task</span></div>
-  <p>Gestion des tâches étudiantes</p>
+  <div class="brand">
+    Student<span>Task</span>
+  </div>
+
+  <div class="header-actions">
+    <p>Gestion des tâches étudiantes</p>
+    <button id="logout-btn" type="button">
+      Déconnexion
+    </button>
+  </div>
 </header>
 
-<main class="container">
+<main class="container" id="dashboard" hidden>
+
   <section class="intro">
     <h1>Tableau de bord</h1>
     <p>Organisez et suivez votre travail universitaire.</p>
@@ -25,14 +34,17 @@
       <p>Total des tâches</p>
       <strong id="total">0</strong>
     </article>
+
     <article>
       <p>À faire</p>
       <strong id="todo">0</strong>
     </article>
+
     <article>
       <p>En cours</p>
       <strong id="progress">0</strong>
     </article>
+
     <article>
       <p>Terminées</p>
       <strong id="completed">0</strong>
@@ -43,16 +55,23 @@
     <h2>Ajouter / Modifier une tâche</h2>
 
     <form id="task-form">
-      <input id="task-id" type="hidden">
+      <input type="hidden" id="task-id">
 
       <label for="titre">Titre</label>
-      <input id="titre" type="text"
-             maxlength="150" required
-             placeholder="Ex : Préparer l'examen">
+      <input
+        id="titre"
+        type="text"
+        maxlength="150"
+        required
+        placeholder="Ex : Préparer l'examen"
+      >
 
       <label for="description">Description</label>
-      <textarea id="description"
-                placeholder="Détails de la tâche"></textarea>
+      <textarea
+        id="description"
+        maxlength="5000"
+        placeholder="Détails de la tâche"
+      ></textarea>
 
       <div class="fields">
         <div>
@@ -79,29 +98,44 @@
         </div>
       </div>
 
-      <button id="save-btn" type="submit">
-        Enregistrer
-      </button>
-      <button id="cancel-btn" type="reset"
-              class="secondary">
-        Annuler
-      </button>
+      <div class="form-actions">
+        <button id="save-btn" type="submit">
+          Enregistrer
+        </button>
+
+        <button
+          id="cancel-btn"
+          type="reset"
+          class="secondary"
+        >
+          Annuler
+        </button>
+      </div>
     </form>
+
     <p id="message" role="status"></p>
   </section>
 
   <section class="card">
     <div class="section-header">
       <h2>Liste des tâches</h2>
-      <button id="refresh-btn" type="button"
-              class="secondary">
+
+      <button
+        id="refresh-btn"
+        class="secondary"
+        type="button"
+      >
         Actualiser
       </button>
     </div>
 
     <div class="filters">
-      <input id="search" type="search"
-             placeholder="Rechercher...">
+      <input
+        id="search"
+        type="search"
+        placeholder="Rechercher une tâche..."
+      >
+
       <select id="filter-status">
         <option value="">Tous les statuts</option>
         <option>À faire</option>
@@ -121,13 +155,17 @@
             <th>Actions</th>
           </tr>
         </thead>
+
         <tbody id="tasks-list"></tbody>
       </table>
     </div>
   </section>
+
 </main>
 
-<footer>StudentTask — Projet Cloud Computing</footer>
+<footer>
+  StudentTask — Projet Cloud Computing
+</footer>
 
 </body>
 </html>
