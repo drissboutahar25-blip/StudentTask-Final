@@ -1,12 +1,15 @@
 
 [build]
-  publish = "."
+  command = "node scripts/build.mjs"
+  publish = "dist"
 
 [functions]
   directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 [dev]
   port = 8888
+  publish = "dist"
   functions = "netlify/functions"
 
 [[redirects]]
