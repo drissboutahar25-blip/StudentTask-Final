@@ -2,11 +2,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { isLoggedIn } from "../lib/auth.mjs";
 
-// StudentTask - Backend CRUD
-// Driss : Backend + Supabase PostgreSQL
-
-const allowedPriorities = ["Haute", "Moyenne", "Basse"];
-const allowedStatuses = ["À faire", "En cours", "Terminée"];
+const priorities = ["Haute", "Moyenne", "Basse"];
+const statuses = ["À faire", "En cours", "Terminée"];
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -17,15 +14,11 @@ function json(data, status = 200) {
   });
 }
 
-// Vérifier les identifiants UUID
 function validId(id) {
-  return (
-    typeof id === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
-  );
+  return typeof id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 }
 
-// Vérifier les données d'une tâche
 function validateTask(body) {
   if (
     !body ||
@@ -46,9 +39,7 @@ function validateTask(body) {
     !titre.trim() ||
     titre.trim().length > 150
   ) {
-    return {
-      error: "Titre invalide (1 à 150 caractères)"
-    };
+    return { error: "Titre invalide" };
   }
 
   if (
@@ -58,11 +49,11 @@ function validateTask(body) {
     return { error: "Description invalide" };
   }
 
-  if (!allowedPriorities.includes(priorite)) {
+  if (!priorities.includes(priorite)) {
     return { error: "Priorité invalide" };
   }
 
-  if (!allowedStatuses.includes(statut)) {
+  if (!statuses.includes(statut)) {
     return { error: "Statut invalide" };
   }
 
@@ -73,7 +64,7 @@ function validateTask(body) {
       Number.isNaN(Date.parse(date_limite)) ||
       new Date(date_limite).toISOString().slice(0, 10) !== date_limite
     ) {
-      return { error: "Date limite invalide" };
+      return { error: "Date invalide" };
     }
   }
 
@@ -88,65 +79,39 @@ function validateTask(body) {
   };
 }
 
-// Vérifier la session et l'origine des requêtes
-function checkAccess(request) {
+export default async function handler(request) {
+  const method = request.method;
+
+  if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
+    return json({ error: "Méthode non autorisée" }, 405);
+  }
+
+  // Toutes les opérations nécessitent une connexion.
   if (!isLoggedIn(request)) {
     return json({ error: "Connexion requise" }, 401);
   }
 
-  const expectedOrigin = process.env.APP_ORIGIN;
-  const receivedOrigin = request.headers.get("origin");
+  // Vérifier l'origine des modifications.
+  if (method !== "GET") {
+    const origin = request.headers.get("origin");
+    const expectedOrigin = process.env.APP_ORIGIN;
 
-  if (!expectedOrigin) {
-    return json(
-      { error: "APP_ORIGIN non configuré" },
-      500
-    );
+    if (!expectedOrigin) {
+      return json({ error: "APP_ORIGIN manquant" }, 500);
+    }
+
+    if (origin !== expectedOrigin) {
+      return json({ error: "Origine non autorisée" }, 403);
+    }
   }
 
-  if (receivedOrigin !== expectedOrigin) {
-    console.warn("Origine non autorisée");
-    return json(
-      { error: "Origine non autorisée" },
-      403
-    );
-  }
-
-  return null;
-}
-
-export default async function handler(request) {
-  const method = request.method;
-
-  // Méthodes autorisées
-  if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
-    return json(
-      { error: "Méthode non autorisée" },
-      405
-    );
-  }
-
-  // Vérifier les variables d'environnement
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !key) {
-    return json(
-      { error: "Configuration serveur manquante" },
-      500
-    );
+    return json({ error: "Configuration serveur manquante" }, 500);
   }
 
-  // Sécuriser POST, PUT et DELETE
-  if (method !== "GET") {
-    const accessError = checkAccess(request);
-
-    if (accessError) {
-      return accessError;
-    }
-  }
-
-  // Connexion à Supabase
   const supabase = createClient(url, key, {
     auth: {
       persistSession: false,
@@ -155,54 +120,36 @@ export default async function handler(request) {
   });
 
   try {
-
-    // ======================================
-    // GET : Afficher les tâches
-    // ======================================
-
+    // GET
     if (method === "GET") {
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
-        .order("created_at", {
-          ascending: false
-        });
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       return json({ tasks: data });
     }
 
-    // Vérifier Content-Type
     const contentType =
       request.headers.get("content-type") || "";
 
     if (
-      !contentType.toLowerCase()
-        .startsWith("application/json")
+      !contentType.toLowerCase().startsWith("application/json")
     ) {
-      return json(
-        { error: "JSON requis" },
-        415
-      );
+      return json({ error: "JSON requis" }, 415);
     }
 
-    // Lire les données JSON
     let body;
 
     try {
       body = await request.json();
     } catch {
-      return json(
-        { error: "JSON invalide" },
-        400
-      );
+      return json({ error: "JSON invalide" }, 400);
     }
 
-    // ======================================
-    // POST : Ajouter une tâche
-    // ======================================
-
+    // POST
     if (method === "POST") {
       const result = validateTask(body);
 
@@ -218,27 +165,17 @@ export default async function handler(request) {
 
       if (error) throw error;
 
-      return json(
-        {
-          message: "Tâche ajoutée",
-          task: data
-        },
-        201
-      );
+      return json({
+        message: "Tâche ajoutée",
+        task: data
+      }, 201);
     }
 
-    // Vérifier l'ID pour PUT et DELETE
     if (!validId(body?.id)) {
-      return json(
-        { error: "ID invalide" },
-        400
-      );
+      return json({ error: "ID invalide" }, 400);
     }
 
-    // ======================================
-    // PUT : Modifier une tâche
-    // ======================================
-
+    // PUT
     if (method === "PUT") {
       const result = validateTask(body);
 
@@ -256,10 +193,7 @@ export default async function handler(request) {
       if (error) throw error;
 
       if (!data) {
-        return json(
-          { error: "Tâche introuvable" },
-          404
-        );
+        return json({ error: "Tâche introuvable" }, 404);
       }
 
       return json({
@@ -268,10 +202,7 @@ export default async function handler(request) {
       });
     }
 
-    // ======================================
-    // DELETE : Supprimer une tâche
-    // ======================================
-
+    // DELETE
     const { data, error } = await supabase
       .from("tasks")
       .delete()
@@ -282,22 +213,16 @@ export default async function handler(request) {
     if (error) throw error;
 
     if (!data) {
-      return json(
-        { error: "Tâche introuvable" },
-        404
-      );
+      return json({ error: "Tâche introuvable" }, 404);
     }
 
-    return json({
-      message: "Tâche supprimée"
-    });
+    return json({ message: "Tâche supprimée" });
 
   } catch (error) {
     console.error("Erreur database:", error.message);
 
-    return json(
-      { error: "Erreur de la base de données" },
-      500
-    );
+    return json({
+      error: "Erreur de la base de données"
+    }, 500);
   }
 }
