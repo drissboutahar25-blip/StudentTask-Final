@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+  <title>Connexion | StudentTask</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/login.js" defer></script>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      Student<span>Task</span>
+    </div>
+    <p>Espace étudiant</p>
+  </header>
+
+  <main class="container">
+    <section class="card login-card">
+      <h1>Connexion</h1>
+      <p>
+        Connectez-vous pour gérer vos tâches.
+      </p>
+
+      <form id="login-form">
+        <label for="password">
+          Mot de passe du projet
+        </label>
+
+        <input
+          type="password"
+          id="password"
+          placeholder="Mot de passe"
+          autocomplete="current-password"
+          required
+        >
+
+        <button id="login-btn" type="submit">
+          Se connecter
+        </button>
+      </form>
+
+      <p id="login-message" role="status"></p>
+    </section>
+  </main>
+
+</body>
+</html>
